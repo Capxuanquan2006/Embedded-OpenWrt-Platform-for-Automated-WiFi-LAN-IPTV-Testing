@@ -1,5 +1,7 @@
 # LAN/WiFi Test Dashboard
 
+![CI](https://github.com/Capxuanquan2006/lan-wifi-test-dashboard/actions/workflows/ci.yml/badge.svg)
+
 A web-based orchestration platform for automated **LAN, WiFi, multicast (IPTV) and throughput testing** of home and enterprise gateways. A central dashboard drives measurement probes (the host laptop and an embedded OpenWrt/FriendlyWrt device), samples network metrics continuously, and publishes the results as **live Excel reports** and **portable SQL data** for engineers.
 
 > Developed as an embedded software engineering internship project.
