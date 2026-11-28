@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Compile Python sources
+        run: python -m py_compile src/*.py
+
+      - name: Check shell scripts syntax
+        run: |
+          for f in probe/*.sh; do sh -n "$f"; done
+
+      - name: Validate config template is valid JSON
+        run: python -c "import json; json.load(open('config/test_config.example.json', encoding='utf-8'))"
+
+      - name: Smoke test dashboard (start app, request pages)
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "src")
+          import dashboard
+          c = dashboard.app.test_client()
+          assert c.get("/").status_code == 200
+          assert c.get("/api/status").status_code == 200
+          print("dashboard smoke test OK")
+          PY
