@@ -1,6 +1,6 @@
 # Embedded OpenWrt Platform for Automated WiFi/LAN/IPTV Testing
 
-[![CI](https://github.com/Capxuanquan2006/lan-wifi-test-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/Capxuanquan2006/lan-wifi-test-dashboard/actions/workflows/ci.yml)
+[![CI](https://github.com/Capxuanquan2006/OpenWrt-Embedded-Network-Test-Dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/Capxuanquan2006/OpenWrt-Embedded-Network-Test-Dashboard/actions/workflows/ci.yml)
 
 A web-based orchestration platform for automated **LAN, WiFi, multicast (IPTV) and throughput testing** of home and enterprise gateways. A central dashboard drives measurement probes (the host laptop and an embedded OpenWrt/FriendlyWrt device), samples network metrics continuously, and publishes the results as **live Excel reports** and **portable SQL data** for engineers.
 
@@ -194,8 +194,8 @@ A static `ffmpeg` binary probes the multicast stream while `tcpdump` captures pa
 ### Installation
 
 ```bash
-git clone https://github.com/Capxuanquan2006/lan-wifi-test-dashboard.git
-cd lan-wifi-test-dashboard
+git clone https://github.com/Capxuanquan2006/OpenWrt-Embedded-Network-Test-Dashboard.git
+cd OpenWrt-Embedded-Network-Test-Dashboard
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt     # flask, openpyxl, paho-mqtt
