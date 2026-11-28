@@ -1,0 +1,22 @@
+# Cau hinh that (chua SSID / mat khau / IP) - chi commit config/test_config.example.json
+/config/test_config.json
+/config/*.bak
+
+# Du lieu sinh ra khi chay
+/results/
+# broker Mosquitto: chua mat khau MQTT (credentials.json, passwd)
+/mqtt/
+/known_devices/
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# File tam / sao luu
+*.bak
+*.bak-*
+*.corrupt-*
+*.tmp
+.DS_Store

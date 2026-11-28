@@ -1,0 +1,4 @@
+# Script chay tren OpenWrt phai luon la LF (CRLF lam script bi loi khi sua tren Windows)
+*.sh text eol=lf
+# File nhi phan da bien dich
+bin/* binary
