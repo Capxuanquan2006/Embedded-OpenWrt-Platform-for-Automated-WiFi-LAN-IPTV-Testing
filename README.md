@@ -1,6 +1,6 @@
-# LAN/WiFi Test Dashboard
+# Embedded OpenWrt Platform for Automated WiFi/LAN/IPTV Testing
 
-![CI](https://github.com/Capxuanquan2006/lan-wifi-test-dashboard/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/Capxuanquan2006/lan-wifi-test-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/Capxuanquan2006/lan-wifi-test-dashboard/actions/workflows/ci.yml)
 
 A web-based orchestration platform for automated **LAN, WiFi, multicast (IPTV) and throughput testing** of home and enterprise gateways. A central dashboard drives measurement probes (the host laptop and an embedded OpenWrt/FriendlyWrt device), samples network metrics continuously, and publishes the results as **live Excel reports** and **portable SQL data** for engineers.
 
@@ -183,7 +183,7 @@ A static `ffmpeg` binary probes the multicast stream while `tcpdump` captures pa
 - NetworkManager (`nmcli`) for host WiFi band switching (tests 1–2)
 - [Ookla Speedtest CLI](https://www.speedtest.net/apps/cli) (the official client, not the community `speedtest-cli`)
 - Mosquitto (`mosquitto`, `mosquitto_passwd`) for device discovery. Set `device_discovery` to a value other than `"mqtt"` in `config/test_config.json` to disable it.
-- Local helper executables for tests 1–4 (`wifi_ping_test`, `wifi_speedtest`, `lan_ping_test`, `lan_speedtest`), shipped in [`bin/`](bin/README.md) and referenced by the `command` entries in `config/test_config.json`
+- C toolchain and libraries to build the host collectors for tests 1–4: `gcc`, `make`, `libmosquitto-dev`, `libxlsxwriter-dev` (see [Build the C collectors](#build-the-c-collectors))
 
 **Probe (embedded device)**
 
@@ -199,7 +199,15 @@ cd lan-wifi-test-dashboard
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt     # flask, openpyxl, paho-mqtt
-chmod +x bin/*                      # only needed if the executable bit was lost (e.g. zip download)
+```
+
+#### Build the C collectors
+
+The host-side collectors for tests 1–4 are written in C (`src/c/`) and built into `bin/`:
+
+```bash
+sudo apt-get install -y build-essential libmosquitto-dev libxlsxwriter-dev
+make            # -> bin/wifi_ping_test, lan_ping_test, wifi_speedtest, lan_speedtest
 ```
 
 Create your private configuration from the template (it holds SSIDs, passphrases and IPs and is ignored by git):
@@ -316,10 +324,16 @@ All behavior is defined in `config/test_config.json` (copy of [`config/test_conf
 │   ├── daily_report.py           #   Daily Excel consolidation, charts, live sync
 │   ├── sql_export.py             #   SQLite store and portable SQL export
 │   ├── sparkline_xlsx.py         #   Per-run Excel writer and chart helpers
-│   └── mqtt_devices.py           #   MQTT broker management and device heartbeat agent
+│   ├── mqtt_devices.py           #   MQTT broker management and device heartbeat agent
+│   └── c/                        # C collectors for host tests 1–4 (built by `make`)
+│       ├── common.[ch]           #   Shared: scheduler, MQTT control link, xlsx writer, ping/speedtest/sysfs helpers
+│       ├── ping_test.c           #   wifi_ping_test / lan_ping_test (one source, -DLAN_MODE)
+│       ├── wifi_speedtest.c      #   WiFi link telemetry + Ookla speedtest
+│       └── lan_speedtest.c       #   Ethernet link telemetry + Ookla speedtest
 ├── config/
 │   └── test_config.example.json  # Template; copy to test_config.json (git-ignored)
-├── bin/                          # Compiled collectors for host tests 1–4 (see bin/README.md)
+├── Makefile                      # Builds the C collectors into bin/
+├── bin/                          # Build output of `make` (git-ignored, see bin/README.md)
 ├── probe/                        # Scripts run on the embedded probe
 │   ├── setup_r5c.sh              #   Probe preparation (firewall, WiFi, readiness report)
 │   └── setup_pc2_pc3.sh          #   LXC test-node setup (test 7)

@@ -16,7 +16,13 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y libmosquitto-dev libxlsxwriter-dev
+
+      - name: Build C collectors
+        run: make
 
       - name: Compile Python sources
         run: python -m py_compile src/*.py

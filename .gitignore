@@ -20,3 +20,7 @@ __pycache__/
 *.corrupt-*
 *.tmp
 .DS_Store
+
+# C build output (run `make`)
+/bin/*
+!/bin/README.md
