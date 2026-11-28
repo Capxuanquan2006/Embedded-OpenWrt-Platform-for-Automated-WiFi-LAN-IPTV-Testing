@@ -1,0 +1,427 @@
+{
+  "daily_report": {
+    "enabled": true,
+    "dir": "daily",
+    "sync_interval_sec": 20,
+    "sql_export": true,
+    "drop_columns": {
+      "T8_rssi": [
+        "direction"
+      ]
+    },
+    "keep_run_files": true
+  },
+  "device_discovery": "mqtt",
+  "mqtt": {
+    "enabled": true,
+    "port": 1884,
+    "topic_prefix": "lantest",
+    "advertise_host": "",
+    "lan_iface": "eth0",
+    "heartbeat_sec": 30,
+    "stale_sec": 100
+  },
+  "tests": [
+    {
+      "id": "wifi_ping",
+      "label": "1. WiFi - Ping",
+      "type": "local_wrapper_watch",
+      "command": "./wifi_ping_test -o {output} -i 60 -c 4 -W 2",
+      "custom_ping_supported": true,
+      "ping_iface": "wlp0s20f3",
+      "ping_count": 4,
+      "ping_timeout_sec": 2,
+      "cwd": "bin",
+      "watch_xlsx": "wifi_ping.xlsx",
+      "duration_sec": 3600,
+      "chart_mode": "pivot_by_target",
+      "group_col": "Ten",
+      "auto_gateway_iface": "wlp0s20f3",
+      "rssi_monitors": [
+        {
+          "label": "WiFi RSSI/toc do (wlp0s20f3)",
+          "target": "local",
+          "kind": "wifi_link",
+          "iface": "wlp0s20f3"
+        }
+      ],
+      "band_control": {
+        "kind": "nmcli",
+        "iface": "wlp0s20f3",
+        "ssids": {
+          "2.4": {
+            "ssid": "YOUR-SSID-2.4G",
+            "key": "CHANGE_ME"
+          },
+          "5": {
+            "ssid": "YOUR-SSID-5G",
+            "key": "CHANGE_ME"
+          }
+        },
+        "restore_after": true
+      }
+    },
+    {
+      "id": "wifi_speedtest",
+      "label": "2. WiFi - Speedtest",
+      "type": "local_wrapper_watch",
+      "command": "sudo ./wifi_speedtest -I wlp0s20f3 -s 74354 -i 300 -w 9 -o {output}",
+      "cwd": "bin",
+      "watch_xlsx": "wifi_speedtest.xlsx",
+      "duration_sec": 3600,
+      "chown_after_write": true,
+      "rssi_monitors": [
+        {
+          "label": "WiFi RSSI/toc do (wlp0s20f3)",
+          "target": "local",
+          "kind": "wifi_link",
+          "iface": "wlp0s20f3"
+        }
+      ],
+      "band_control": {
+        "kind": "nmcli",
+        "iface": "wlp0s20f3",
+        "ssids": {
+          "2.4": {
+            "ssid": "YOUR-SSID-2.4G",
+            "key": "CHANGE_ME"
+          },
+          "5": {
+            "ssid": "YOUR-SSID-5G",
+            "key": "CHANGE_ME"
+          }
+        },
+        "restore_after": true
+      }
+    },
+    {
+      "id": "lan_ping",
+      "label": "3. LAN - Ping",
+      "type": "local_wrapper_watch",
+      "command": "./lan_ping_test -I enp0s31f6 -i 60 -c 4 -W 2 -o {output}",
+      "custom_ping_supported": true,
+      "ping_iface": "enp0s31f6",
+      "ping_count": 4,
+      "ping_timeout_sec": 2,
+      "cwd": "bin",
+      "watch_xlsx": "lan_ping.xlsx",
+      "duration_sec": 3600,
+      "chart_mode": "pivot_by_target",
+      "group_col": "Ten",
+      "rssi_monitors": [
+        {
+          "label": "LAN toc do vat ly (enp0s31f6)",
+          "target": "local",
+          "kind": "lan_ethtool",
+          "iface": "enp0s31f6"
+        }
+      ]
+    },
+    {
+      "id": "lan_speedtest",
+      "label": "4. LAN - Speedtest",
+      "type": "local_wrapper_watch",
+      "command": "sudo ./lan_speedtest -I enp0s31f6 -s 74354 -i 300 -w 9 -o {output}",
+      "cwd": "bin",
+      "watch_xlsx": "lan_speedtest.xlsx",
+      "duration_sec": 3600,
+      "chown_after_write": true,
+      "rssi_monitors": [
+        {
+          "label": "LAN toc do vat ly (enp0s31f6)",
+          "target": "local",
+          "kind": "lan_ethtool",
+          "iface": "enp0s31f6"
+        }
+      ]
+    },
+    {
+      "id": "lan_opwrt_multicast",
+      "label": "5. LAN - OpenWRT Multicast",
+      "type": "ssh_streaming",
+      "ssh_user": "root",
+      "ssh_host": "192.168.10.2",
+      "title": "LAN OpenWRT Multicast Test",
+      "output_xlsx": "lan_opwrt_multicast.xlsx",
+      "rssi_monitors": [
+        {
+          "label": "LAN toc do vat ly (eth0, tren miniPC)",
+          "target": "ssh",
+          "kind": "lan_ethtool",
+          "iface": "eth0"
+        }
+      ],
+      "headers": [
+        "timestamp",
+        "ping_rtt_min_ms",
+        "ping_rtt_avg_ms",
+        "ping_rtt_max_ms",
+        "ping_jitter_ms",
+        "ping_loss_pct",
+        "mcast_packets_per_cycle",
+        "mcast_mbps",
+        "mcast_ipdv_avg_ms",
+        "mcast_ipdv_max_ms",
+        "ts_continuity_errors_cumulative",
+        "ffmpeg_error_count_cumulative",
+        "ffmpeg_frames_processed",
+        "ffmpeg_frames_dropped"
+      ],
+      "remote_script": "STREAM_IP=__STREAM_IP__\nSTREAM_PORT=__STREAM_PORT__\nGATEWAY=$(ip route | grep default | awk '{print $3}' | head -1)\nIFACE=eth0\nHOST_IP=$(ip -4 addr show $IFACE 2>/dev/null | grep -oE 'inet [0-9.]+' | awk '{print $2}' | head -1)\n# R5C co ca eth0 (day) lan WiFi cung dai mang va route mac dinh di qua WiFi -> ep join multicast ra dung eth0\nMC_OPT=\"\"; [ -n \"$HOST_IP\" ] && MC_OPT=\"?localaddr=$HOST_IP\"\nFFMPEG_BIN=/tmp/ffmpeg-static/ffmpeg\nFFLOG=/tmp/dash_mcast_ffmpeg.log\n[ -x \"$FFMPEG_BIN\" ] && [ ! -f /tmp/dash_mcast_started ] && { \"$FFMPEG_BIN\" -v info -i \"udp://@${STREAM_IP}:${STREAM_PORT}${MC_OPT}\" -f null - > \"$FFLOG\" 2>&1 & touch /tmp/dash_mcast_started; }\nEND=$(( $(date +%s) + 3600 ))\nwhile [ \"$(date +%s)\" -lt \"$END\" ]; do\n  TS=$(date '+%Y-%m-%d %H:%M:%S')\n\n  PINGOUT=$(ping -I $IFACE -c 10 -i 1 -W 2 $GATEWAY 2>/dev/null)\n  STATS=$(echo \"$PINGOUT\" | grep \"round-trip\" | awk -F'= ' '{print $2}')\n  RMIN=$(echo \"$STATS\" | cut -d'/' -f1)\n  RAVG=$(echo \"$STATS\" | cut -d'/' -f2)\n  RMAX=$(echo \"$STATS\" | cut -d'/' -f3 | awk '{print $1}')\n  RJIT=$(echo \"$PINGOUT\" | grep -oE 'time=[0-9.]+' | grep -oE '[0-9.]+' | awk '\n    { if (prev!=\"\") { d=$1-prev; if(d<0) d=-d; sum+=d; n++ } prev=$1 }\n    END { if (n>0) printf \"%.3f\", sum/n; else print \"NA\" }')\n  LOSS=$(echo \"$PINGOUT\" | grep -oE '[0-9]+% packet loss' | grep -oE '^[0-9]+')\n\n  tcpdump -i $IFACE -n udp and host $STREAM_IP and port $STREAM_PORT -G 50 -W 1 -w /tmp/dash_mcast.pcap 2>/dev/null\n\n  PCAP_STATS=$(tcpdump -n -tt -r /tmp/dash_mcast.pcap 2>/dev/null | awk '\n    { len=0\n      for(i=1;i<=NF;i++) if($i==\"length\") { len=$(i+1); break }\n      ts=$1+0\n      if (prev!=\"\" && ts>0) { gap=ts-prev; if(gap>0){ sum+=gap; if(gap>maxgap) maxgap=gap; n++ } }\n      if (ts>0) prev=ts\n      total+=len; count++ }\n    END {\n      if (count>0) printf \"%d %d %.3f %.3f\\n\", count, total, (n>0? sum/n*1000 : 0), maxgap*1000\n      else print \"0 0 0 0\"\n    }')\n  PKTS=$(echo \"$PCAP_STATS\" | awk '{print $1}')\n  BYTES=$(echo \"$PCAP_STATS\" | awk '{print $2}')\n  IPDVAVG=$(echo \"$PCAP_STATS\" | awk '{print $3}')\n  IPDVMAX=$(echo \"$PCAP_STATS\" | awk '{print $4}')\n  MBPS=$(awk -v b=\"$BYTES\" 'BEGIN{printf \"%.2f\", (b*8)/50/1000000}')\n\n  FFERR=$(grep -icE 'drop|error|corrupt|missed|discontinuity' \"$FFLOG\" 2>/dev/null)\n  TSCONT=$(grep -ic \"Continuity check failed\" \"$FFLOG\" 2>/dev/null)\n  LATEST_STATS=$(tr '\\r' '\\n' < \"$FFLOG\" | grep '^frame=' | tail -1)\n  FRAMES=$(echo \"$LATEST_STATS\" | grep -oE 'frame=[ ]*[0-9]+' | grep -oE '[0-9]+')\n  FDROP=$(echo \"$LATEST_STATS\" | grep -oE 'drop=[0-9]+' | grep -oE '[0-9]+')\n\n  echo \"CSV,${TS},${RMIN:-NA},${RAVG:-NA},${RMAX:-NA},${RJIT:-NA},${LOSS:-NA},${PKTS:-0},${MBPS:-0},${IPDVAVG:-0},${IPDVMAX:-0},${TSCONT:-0},${FFERR:-0},${FRAMES:-0},${FDROP:-0}\"\ndone\nrm -f /tmp/dash_mcast_started\n",
+      "custom_multicast_supported": true,
+      "default_stream_ip": "225.1.1.192",
+      "default_stream_port": 30120,
+      "multicast_check_iface": "eth0",
+      "uses_ssh": true
+    },
+    {
+      "id": "wf_opwrt_unicast",
+      "label": "6. WiFi - OpenWRT Unicast (udpxy)",
+      "type": "ssh_streaming",
+      "ssh_user": "root",
+      "ssh_host": "192.168.10.2",
+      "title": "WiFi OpenWRT Unicast Test",
+      "output_xlsx": "wf_opwrt_unicast.xlsx",
+      "rssi_monitors": [
+        {
+          "label": "WiFi RSSI/toc do client (phy0-ap0, tren miniPC)",
+          "target": "ssh",
+          "kind": "wifi_ap_assoclist",
+          "iface": "phy0-ap0"
+        }
+      ],
+      "headers": [
+        "timestamp",
+        "wifi_client_count",
+        "ping_rtt_avg_ms",
+        "ping_loss_pct",
+        "udpxy_active_clients"
+      ],
+      "remote_script": "GATEWAY=192.168.10.1\nUDPXY_PORT=4022\nWLAN_IFACE=phy0-ap0\nSTREAM_URL_IFACE=eth0\nPING_IFACE=phy0-sta0\ncommand -v udpxy >/dev/null 2>&1 && [ ! -f /tmp/dash_udpxy_started ] && {\n  MIP=$(ip -4 addr show $STREAM_URL_IFACE | grep -oE 'inet [0-9.]+' | awk '{print $2}' | head -1)\n  udpxy -a 127.0.0.1 -m \"$MIP\" -p $UDPXY_PORT -T >/tmp/dash_udpxy.log 2>&1 &\n  touch /tmp/dash_udpxy_started\n}\nEND=$(( $(date +%s) + 3600 ))\nwhile [ \"$(date +%s)\" -lt \"$END\" ]; do\n  TS=$(date '+%Y-%m-%d %H:%M:%S')\n  NCLIENTS=$(iwinfo $WLAN_IFACE assoclist 2>/dev/null | grep -c '^[0-9A-Fa-f][0-9A-Fa-f]:')\n  PINGOUT=$(ping -I $PING_IFACE -c 10 -i 1 -W 2 $GATEWAY 2>/dev/null)\n  RTT=$(echo \"$PINGOUT\" | tail -1 | awk -F'/' '{print $5}')\n  LOSS=$(echo \"$PINGOUT\" | grep -oE '[0-9]+% packet loss' | grep -oE '^[0-9]+')\n  UACTIVE=$(wget -qO- http://127.0.0.1:${UDPXY_PORT}/status/ 2>/dev/null | grep -oE '<td>[0-9]+</td>' | sed -n '4p' | grep -oE '[0-9]+')\n  echo \"CSV,${TS},${NCLIENTS:-0},${RTT:-NA},${LOSS:-NA},${UACTIVE:-0}\"\ndone\nrm -f /tmp/dash_udpxy_started\n",
+      "uses_ssh": true,
+      "band_control": {
+        "kind": "openwrt_sta",
+        "iface": "phy0-sta0",
+        "ssids": {
+          "2.4": {
+            "ssid": "YOUR-SSID-2.4G",
+            "key": "CHANGE_ME"
+          },
+          "5": {
+            "ssid": "YOUR-SSID-5G",
+            "key": "CHANGE_ME"
+          }
+        },
+        "htmodes": {
+          "2.4": "HT20",
+          "5": "VHT80"
+        },
+        "restore_after": true
+      }
+    },
+    {
+      "id": "pc1_lxc_mcast_unicast",
+      "label": "7. PC1 (LXC) - Multicast (PC2) + Multicast/Unicast udpxy (PC3)",
+      "type": "ssh_streaming_multi",
+      "ssh_user": "root",
+      "ssh_host": "192.168.10.2",
+      "rssi_monitors": [
+        {
+          "label": "LAN toc do vat ly (eth0, tren miniPC)",
+          "target": "ssh",
+          "kind": "lan_ethtool",
+          "iface": "eth0"
+        },
+        {
+          "label": "WiFi RSSI/toc do uplink (phy0-sta0, tren miniPC)",
+          "target": "ssh",
+          "kind": "wifi_link",
+          "iface": "phy0-sta0"
+        }
+      ],
+      "streams": [
+        {
+          "tag": "PC2",
+          "title": "PC2 - Multicast goc (container LXC)",
+          "output_xlsx": "pc2_multicast.xlsx",
+          "headers": [
+            "timestamp",
+            "ping_rtt_min_ms",
+            "ping_rtt_avg_ms",
+            "ping_rtt_max_ms",
+            "ping_jitter_ms",
+            "ping_loss_pct",
+            "mcast_packets_per_cycle",
+            "mcast_mbps",
+            "mcast_ipdv_avg_ms",
+            "mcast_ipdv_max_ms",
+            "ts_continuity_errors_cumulative",
+            "ffmpeg_error_count_cumulative",
+            "ffmpeg_frames_processed",
+            "ffmpeg_frames_dropped"
+          ]
+        },
+        {
+          "tag": "PC3",
+          "title": "PC3 - Multicast + Unicast udpxy (container LXC)",
+          "output_xlsx": "pc3_multicast_unicast.xlsx",
+          "headers": [
+            "timestamp",
+            "ping_rtt_min_ms",
+            "ping_rtt_avg_ms",
+            "ping_rtt_max_ms",
+            "ping_jitter_ms",
+            "ping_loss_pct",
+            "mcast_packets_per_cycle",
+            "mcast_mbps",
+            "mcast_ipdv_avg_ms",
+            "mcast_ipdv_max_ms",
+            "ts_continuity_errors_cumulative",
+            "ffmpeg_error_count_cumulative",
+            "ffmpeg_frames_processed",
+            "ffmpeg_frames_dropped",
+            "udpxy_active_clients",
+            "unicast_mbps",
+            "unicast_ffmpeg_error_count_cumulative",
+            "unicast_ts_continuity_errors_cumulative",
+            "unicast_ffmpeg_frames_processed",
+            "unicast_ffmpeg_frames_dropped"
+          ]
+        }
+      ],
+      "remote_script": "STREAM_IP=__STREAM_IP__\nSTREAM_PORT=__STREAM_PORT__\nUDPXY_PORT=4023\nDURATION=3600\nEND=$(( $(date +%s) + DURATION ))\n\n# --- Ghi 2 script \"chi do\" (khong tu khoi dong ffmpeg) ra file tren host ---\ncat > /tmp/dash_probe_pc2.sh <<'PC2_PROBE_EOF'\n#!/bin/sh\nIFACE=eth0\nSTREAM_IP=__STREAM_IP__\nSTREAM_PORT=__STREAM_PORT__\nFFLOG=/tmp/dash_PC2_mcast_ffmpeg.log\n\nTS=$(date '+%Y-%m-%d %H:%M:%S')\n\nGATEWAY=$(ip route get 8.8.8.8 2>/dev/null | grep -oE 'via [0-9.]+' | awk '{print $2}')\nif [ -n \"$GATEWAY\" ]; then\n  PINGOUT=$(ping -c 10 -i 1 -W 2 \"$GATEWAY\" 2>/dev/null)\n  STATS=$(echo \"$PINGOUT\" | grep \"round-trip\" | awk -F'= ' '{print $2}')\n  RMIN=$(echo \"$STATS\" | cut -d'/' -f1)\n  RAVG=$(echo \"$STATS\" | cut -d'/' -f2)\n  RMAX=$(echo \"$STATS\" | cut -d'/' -f3 | awk '{print $1}')\n  RJIT=$(echo \"$PINGOUT\" | grep -oE 'time=[0-9.]+' | grep -oE '[0-9.]+' | awk '\n    { if (prev!=\"\") { d=$1-prev; if(d<0) d=-d; sum+=d; n++ } prev=$1 }\n    END { if (n>0) printf \"%.3f\", sum/n; else print \"NA\" }')\n  LOSS=$(echo \"$PINGOUT\" | grep -oE '[0-9]+% packet loss' | grep -oE '^[0-9]+')\nelse\n  RMIN=NA; RAVG=NA; RMAX=NA; RJIT=NA; LOSS=NA\nfi\n\ntcpdump -i \"$IFACE\" -n udp and host \"$STREAM_IP\" and port \"$STREAM_PORT\" \\\n  -G 50 -W 1 -w /tmp/dash_PC2_mcast.pcap 2>/dev/null\n\nPCAP_STATS=$(tcpdump -n -tt -r /tmp/dash_PC2_mcast.pcap 2>/dev/null | awk '\n  { len=0\n    for(i=1;i<=NF;i++) if($i==\"length\") { len=$(i+1); break }\n    ts=$1+0\n    if (prev!=\"\" && ts>0) { gap=ts-prev; if(gap>0){ sum+=gap; if(gap>maxgap) maxgap=gap; n++ } }\n    if (ts>0) prev=ts\n    total+=len; count++ }\n  END {\n    if (count>0) printf \"%d %d %.3f %.3f\\n\", count, total, (n>0? sum/n*1000 : 0), maxgap*1000\n    else print \"0 0 0 0\"\n  }')\nPKTS=$(echo \"$PCAP_STATS\" | awk '{print $1}')\nBYTES=$(echo \"$PCAP_STATS\" | awk '{print $2}')\nIPDVAVG=$(echo \"$PCAP_STATS\" | awk '{print $3}')\nIPDVMAX=$(echo \"$PCAP_STATS\" | awk '{print $4}')\nMBPS=$(awk -v b=\"$BYTES\" 'BEGIN{printf \"%.2f\", (b*8)/50/1000000}')\n\nFFERR=$(grep -icE 'drop|error|corrupt|missed|discontinuity' \"$FFLOG\" 2>/dev/null)\nTSCONT=$(grep -ic \"Continuity check failed\" \"$FFLOG\" 2>/dev/null)\nLATEST_STATS=$(tr '\\r' '\\n' < \"$FFLOG\" | grep '^frame=' | tail -1)\nFRAMES=$(echo \"$LATEST_STATS\" | grep -oE 'frame=[ ]*[0-9]+' | grep -oE '[0-9]+')\nFDROP=$(echo \"$LATEST_STATS\" | grep -oE 'drop=[0-9]+' | grep -oE '[0-9]+')\n\necho \"PC2,${TS},${RMIN:-NA},${RAVG:-NA},${RMAX:-NA},${RJIT:-NA},${LOSS:-NA},${PKTS:-0},${MBPS:-0},${IPDVAVG:-0},${IPDVMAX:-0},${TSCONT:-0},${FFERR:-0},${FRAMES:-0},${FDROP:-0}\"\n\nPC2_PROBE_EOF\ncat > /tmp/dash_probe_pc3_mcast.sh <<'PC3_MCAST_EOF'\n#!/bin/sh\nIFACE=eth0\nSTREAM_IP=__STREAM_IP__\nSTREAM_PORT=__STREAM_PORT__\nFFLOG=/tmp/dash_PC3_mcast_ffmpeg.log\n\nTS=$(date '+%Y-%m-%d %H:%M:%S')\n\nGATEWAY=$(ip route get 8.8.8.8 2>/dev/null | grep -oE 'via [0-9.]+' | awk '{print $2}')\nif [ -n \"$GATEWAY\" ]; then\n  PINGOUT=$(ping -c 10 -i 1 -W 2 \"$GATEWAY\" 2>/dev/null)\n  STATS=$(echo \"$PINGOUT\" | grep \"round-trip\" | awk -F'= ' '{print $2}')\n  RMIN=$(echo \"$STATS\" | cut -d'/' -f1)\n  RAVG=$(echo \"$STATS\" | cut -d'/' -f2)\n  RMAX=$(echo \"$STATS\" | cut -d'/' -f3 | awk '{print $1}')\n  RJIT=$(echo \"$PINGOUT\" | grep -oE 'time=[0-9.]+' | grep -oE '[0-9.]+' | awk '\n    { if (prev!=\"\") { d=$1-prev; if(d<0) d=-d; sum+=d; n++ } prev=$1 }\n    END { if (n>0) printf \"%.3f\", sum/n; else print \"NA\" }')\n  LOSS=$(echo \"$PINGOUT\" | grep -oE '[0-9]+% packet loss' | grep -oE '^[0-9]+')\nelse\n  RMIN=NA; RAVG=NA; RMAX=NA; RJIT=NA; LOSS=NA\nfi\n\ntcpdump -i \"$IFACE\" -n udp and host \"$STREAM_IP\" and port \"$STREAM_PORT\" \\\n  -G 50 -W 1 -w /tmp/dash_PC3_mcast.pcap 2>/dev/null\n\nPCAP_STATS=$(tcpdump -n -tt -r /tmp/dash_PC3_mcast.pcap 2>/dev/null | awk '\n  { len=0\n    for(i=1;i<=NF;i++) if($i==\"length\") { len=$(i+1); break }\n    ts=$1+0\n    if (prev!=\"\" && ts>0) { gap=ts-prev; if(gap>0){ sum+=gap; if(gap>maxgap) maxgap=gap; n++ } }\n    if (ts>0) prev=ts\n    total+=len; count++ }\n  END {\n    if (count>0) printf \"%d %d %.3f %.3f\\n\", count, total, (n>0? sum/n*1000 : 0), maxgap*1000\n    else print \"0 0 0 0\"\n  }')\nPKTS=$(echo \"$PCAP_STATS\" | awk '{print $1}')\nBYTES=$(echo \"$PCAP_STATS\" | awk '{print $2}')\nIPDVAVG=$(echo \"$PCAP_STATS\" | awk '{print $3}')\nIPDVMAX=$(echo \"$PCAP_STATS\" | awk '{print $4}')\nMBPS=$(awk -v b=\"$BYTES\" 'BEGIN{printf \"%.2f\", (b*8)/50/1000000}')\n\nFFERR=$(grep -icE 'drop|error|corrupt|missed|discontinuity' \"$FFLOG\" 2>/dev/null)\nTSCONT=$(grep -ic \"Continuity check failed\" \"$FFLOG\" 2>/dev/null)\nLATEST_STATS=$(tr '\\r' '\\n' < \"$FFLOG\" | grep '^frame=' | tail -1)\nFRAMES=$(echo \"$LATEST_STATS\" | grep -oE 'frame=[ ]*[0-9]+' | grep -oE '[0-9]+')\nFDROP=$(echo \"$LATEST_STATS\" | grep -oE 'drop=[0-9]+' | grep -oE '[0-9]+')\n\necho \"PC3,${TS},${RMIN:-NA},${RAVG:-NA},${RMAX:-NA},${RJIT:-NA},${LOSS:-NA},${PKTS:-0},${MBPS:-0},${IPDVAVG:-0},${IPDVMAX:-0},${TSCONT:-0},${FFERR:-0},${FRAMES:-0},${FDROP:-0}\"\n\nPC3_MCAST_EOF\n\n# --- Dam bao pc2/pc3 co IP (1 lan, truoc khi khoi dong ffmpeg thuong truc) ---\n# --- TU DON DEP truoc khi bat dau (tranh chong chat neu bam nut nhieu lan\n# hoac phien SSH truoc bi ngat giua chung, de lai tien trinh mo con song) ---\n# BusyBox toi thieu trong container co the KHONG co lenh 'pkill' -> pkill -f\n# se loi 'not found' va bi nuot am tham boi 2>/dev/null (khong dung duoc gi ca,\n# tien trinh cu don lai sau moi lan bam nut - da xac nhan thuc te). Dung vong\n# ps|grep|awk|kill (chi can ps/grep/awk/kill, deu co san) de thay the pkill.\nlxc-attach -P /tmp/lxc -n pc2 -- sh -c '\nfor P in $(ps -w 2>/dev/null | grep -w ffmpeg | grep -v grep | awk '\\''{print $1}'\\''); do kill -9 \"$P\" 2>/dev/null; done\nfor P in $(ps -w 2>/dev/null | grep -w tcpdump | grep -v grep | awk '\\''{print $1}'\\''); do kill -9 \"$P\" 2>/dev/null; done\n'\nlxc-attach -P /tmp/lxc -n pc3 -- sh -c '\nfor P in $(ps -w 2>/dev/null | grep -w ffmpeg | grep -v grep | awk '\\''{print $1}'\\''); do kill -9 \"$P\" 2>/dev/null; done\nfor P in $(ps -w 2>/dev/null | grep -w tcpdump | grep -v grep | awk '\\''{print $1}'\\''); do kill -9 \"$P\" 2>/dev/null; done\nfor P in $(ps -w 2>/dev/null | grep -w udpxy | grep -v grep | awk '\\''{print $1}'\\''); do kill -9 \"$P\" 2>/dev/null; done\n'\nfor P in $(ps -w 2>/dev/null | grep -E \"udpxy -a .* -p ${UDPXY_PORT} \" | grep -v grep | awk '{print $1}'); do kill -9 \"$P\" 2>/dev/null; done\nsleep 1\nrm -f /var/run/udpxy4023.pid /var/run/udpxy4022.pid\nlxc-attach -P /tmp/lxc -n pc3 -- rm -f /var/run/udpxy4022.pid /var/run/udpxy4023.pid 2>/dev/null\n# Don dep log/pcap CU o DUNG cho (ben trong tung container) - vi ffmpeg/\n# tcpdump ghi vao /tmp CUA CONTAINER (khac /tmp cua host), rm -f truc tiep\n# o cap host truoc day KHONG xoa duoc gi (sai namespace, chi la don khong).\nlxc-attach -P /tmp/lxc -n pc2 -- rm -f /tmp/dash_PC2_mcast_ffmpeg.log /tmp/dash_PC2_mcast.pcap 2>/dev/null\nlxc-attach -P /tmp/lxc -n pc3 -- rm -f /tmp/dash_PC3_mcast_ffmpeg.log /tmp/dash_pc3_unicast_ffmpeg.log /tmp/dash_PC3_mcast.pcap /tmp/dash_pc3_unicast.pcap 2>/dev/null\nrm -f /tmp/dash_host_udpxy.log /tmp/dash_probe_pc3_unicast.sh\n\nfor C in pc2 pc3; do\n  lxc-attach -P /tmp/lxc -n $C -- sh -c '\n    if ! ip -4 addr show eth0 2>/dev/null | grep -q \"inet \"; then\n      udhcpc -i eth0 -n -q -t 3 >/dev/null 2>&1\n    fi\n  ' 2>/dev/null\ndone\n\n# --- Khoi dong CAC TIEN TRINH THUONG TRUC (setsid BOC NGOAI lxc-attach!) ---\n# QUAN TRONG: setsid phai boc quanh CHINH lenh lxc-attach (chay o host), KHONG\n# duoc dat setsid BEN TRONG 1 script duoc goi QUA lxc-attach - da kiem chung\n# thuc te: cach do se bi giet ngay khi lxc-attach ket thuc.\n# QUAN TRONG: redirect \">file\" phai nam BEN TRONG lenh duoc lxc-attach thuc\n# thi (boc qua \"sh -c '...'\") de file log duoc ghi vao /tmp CUA CONTAINER,\n# khop voi noi script do (cung chay trong container) se doc lai - neu de\n# redirect o ngoai (cap host) nhu truoc, file se nam tren /tmp HOST, con\n# script do lai tim trong /tmp CONTAINER -> khong bao gio thay (da gap loi\n# nay thuc te). setsid van boc NGOAI CUNG lxc-attach nhu da kiem chung.\nsetsid lxc-attach -P /tmp/lxc -n pc2 -- sh -c \"ffmpeg -v info -i 'udp://@${STREAM_IP}:${STREAM_PORT}' -f null - </dev/null >/tmp/dash_PC2_mcast_ffmpeg.log 2>&1\" &\nsetsid lxc-attach -P /tmp/lxc -n pc3 -- sh -c \"ffmpeg -v info -i 'udp://@${STREAM_IP}:${STREAM_PORT}' -f null - </dev/null >/tmp/dash_PC3_mcast_ffmpeg.log 2>&1\" &\n\n# udpxy chay TREN HOST (khong phai trong container - macvlan khong nhan dung\n# multicast o tang socket cho udpxy, da xac nhan qua debug thuc te), cong\n# rieng 4023 de khong dung voi udpxy cua nut 6.\nHOST_IP=$(ip -4 addr show eth0 2>/dev/null | grep -oE 'inet [0-9.]+' | awk '{print $2}')\nif [ -z \"$HOST_IP\" ]; then\n  echo \"[LOI] Khong xac dinh duoc IP cua eth0 tren host - dung lai.\" >&2\n  exit 1\nfi\nsetsid udpxy -a \"$HOST_IP\" -p \"$UDPXY_PORT\" -m eth0 -T </dev/null >/tmp/dash_host_udpxy.log 2>&1 &\nsleep 2\n\n# ffmpeg thu 2 (unicast) chay TRONG pc3, doc lai qua HTTP tu udpxy tren host\n# (HTTP/TCP qua macvlan hoat dong binh thuong, chi socket multicast moi loi).\nsetsid lxc-attach -P /tmp/lxc -n pc3 -- sh -c \"ffmpeg -v info -i 'http://${HOST_IP}:${UDPXY_PORT}/udp/${STREAM_IP}:${STREAM_PORT}/' -f null - </dev/null >/tmp/dash_pc3_unicast_ffmpeg.log 2>&1\" &\n\nsleep 3\n\n# --- Ghi script do PHAN UNICAST cua PC3 (can HOST_IP - ghi SAU khi da biet) ---\ncat > /tmp/dash_probe_pc3_unicast.sh <<EOF\nUDPXY_HOST_IP=${HOST_IP}\nUDPXY_PORT=${UDPXY_PORT}\nUFFLOG=/tmp/dash_pc3_unicast_ffmpeg.log\n\nUACTIVE=\\$(wget -qO- \"http://\\${UDPXY_HOST_IP}:\\${UDPXY_PORT}/status/\" 2>/dev/null | grep -oE '<td>[0-9]+</td>' | sed -n '4p' | grep -oE '[0-9]+')\n\ntcpdump -i eth0 -n tcp and host \\${UDPXY_HOST_IP} and port \\${UDPXY_PORT} -G 5 -W 1 -w /tmp/dash_pc3_unicast.pcap 2>/dev/null\nUBYTES=\\$(tcpdump -n -tt -r /tmp/dash_pc3_unicast.pcap 2>/dev/null | awk '\n  { len=0\n    for(i=1;i<=NF;i++) if(\\$i==\"length\") { len=\\$(i+1); break }\n    total+=len }\n  END { print total+0 }')\nUMBPS=\\$(awk -v b=\"\\$UBYTES\" 'BEGIN{printf \"%.2f\", (b*8)/5/1000000}')\n\nUFFERR=\\$(grep -icE 'drop|error|corrupt|missed|discontinuity' \"\\$UFFLOG\" 2>/dev/null)\nUTSCONT=\\$(grep -ic \"Continuity check failed\" \"\\$UFFLOG\" 2>/dev/null)\nULATEST=\\$(tr '\\r' '\\n' < \"\\$UFFLOG\" | grep '^frame=' | tail -1)\nUFRAMES=\\$(echo \"\\$ULATEST\" | grep -oE 'frame=[ ]*[0-9]+' | grep -oE '[0-9]+')\nUFDROP=\\$(echo \"\\$ULATEST\" | grep -oE 'drop=[0-9]+' | grep -oE '[0-9]+')\n\necho \"EXTRA,\\${UACTIVE:-0},\\${UMBPS:-0},\\${UFFERR:-0},\\${UTSCONT:-0},\\${UFRAMES:-0},\\${UFDROP:-0}\"\nEOF\n\n# --- VONG LAP CHINH: chi DO, khong khoi dong gi them ---\nwhile [ \"$(date +%s)\" -lt \"$END\" ]; do\n  # QUAN TRONG: dung \"sh -s < file\" (host doc file cua CHINH NO roi bom qua\n  # stdin) thay vi \"sh /duong/dan/file\" - vi /tmp/... trong lenh sau se duoc\n  # container hieu la /tmp CUA RIENG NO (khac hoan toan /tmp cua host), nen\n  # container khong bao gio thay duoc file host vua ghi. Redirect stdin xay\n  # ra o PHIA HOST (truoc khi lxc-attach exec vao namespace container) nen\n  # khong bi anh huong boi viec container co /tmp rieng hay khong.\n  PC2_LINE=$(lxc-attach -P /tmp/lxc -n pc2 -- sh -s < /tmp/dash_probe_pc2.sh 2>&1)\n  echo \"$PC2_LINE\" | grep '^PC2,'\n  echo \"$PC2_LINE\" | grep -v '^PC2,' | sed 's/^/[PC2] /' >&2\n\n  PC3_MCAST_LINE=$(lxc-attach -P /tmp/lxc -n pc3 -- sh -s < /tmp/dash_probe_pc3_mcast.sh 2>&1)\n  PC3_MCAST_CSV=$(echo \"$PC3_MCAST_LINE\" | grep '^PC3,')\n  echo \"$PC3_MCAST_LINE\" | grep -v '^PC3,' | sed 's/^/[PC3] /' >&2\n\n  PC3_EXTRA_LINE=$(lxc-attach -P /tmp/lxc -n pc3 -- sh -s < /tmp/dash_probe_pc3_unicast.sh 2>&1)\n  PC3_EXTRA_CSV=$(echo \"$PC3_EXTRA_LINE\" | grep '^EXTRA,' | sed 's/^EXTRA,//')\n  echo \"$PC3_EXTRA_LINE\" | grep -v '^EXTRA,' | sed 's/^/[PC3] /' >&2\n\n  if [ -n \"$PC3_MCAST_CSV\" ]; then\n    echo \"${PC3_MCAST_CSV},${PC3_EXTRA_CSV:-0,0,0,0,0,0}\"\n  fi\ndone\n",
+      "custom_multicast_supported": true,
+      "default_stream_ip": "225.1.1.192",
+      "default_stream_port": 30120,
+      "multicast_check_iface": "eth0",
+      "uses_ssh": true,
+      "band_control": {
+        "kind": "openwrt_sta",
+        "iface": "phy0-sta0",
+        "ssids": {
+          "2.4": {
+            "ssid": "YOUR-SSID-2.4G",
+            "key": "CHANGE_ME"
+          },
+          "5": {
+            "ssid": "YOUR-SSID-5G",
+            "key": "CHANGE_ME"
+          }
+        },
+        "htmodes": {
+          "2.4": "HT20",
+          "5": "VHT80"
+        },
+        "restore_after": true
+      }
+    },
+    {
+      "id": "iperf_wifi_lan",
+      "label": "8. iPerf3 - Docker (LAN) -> Router -> WiFi -> NanoPi (tx + rx)",
+      "type": "iperf_wifi_vs_lan",
+      "uses_ssh": true,
+      "ssh_user": "root",
+      "ssh_host": "192.168.10.2",
+      "iperf_port": 5201,
+      "iperf_docker_container": "iperf_srv",
+      "iperf_docker_ip": "192.168.10.230",
+      "protocol": "tcp",
+      "iperf_test_sec": 5,
+      "duration_sec": 3600,
+      "minipc_lan_iface": "eth0",
+      "minipc_wifi_iface": "auto",
+      "rssi_monitors": [
+        {
+          "label": "LAN toc do vat ly (eth0, tren MiniPC)",
+          "target": "ssh",
+          "kind": "lan_ethtool",
+          "with_throughput": true,
+          "iface": "eth0"
+        },
+        {
+          "label": "WiFi RSSI/toc do uplink (WiFi client tu nhan dien, tren MiniPC)",
+          "target": "ssh",
+          "kind": "wifi_link",
+          "exclude_fields": [
+            "tx_retries",
+            "noise_dbm",
+            "tx_retry_pct"
+          ],
+          "iface": "auto"
+        }
+      ],
+      "band_control": {
+        "kind": "openwrt_sta",
+        "iface": "auto",
+        "ssids": {
+          "2.4": {
+            "ssid": "YOUR-SSID-2.4G",
+            "key": "CHANGE_ME"
+          },
+          "5": {
+            "ssid": "YOUR-SSID-5G",
+            "key": "CHANGE_ME"
+          }
+        },
+        "htmodes": {
+          "2.4": "HT20",
+          "5": "VHT80"
+        },
+        "restore_after": true
+      },
+      "iperf_directions": [
+        "tx",
+        "rx"
+      ],
+      "iperf_bind_dev": "auto",
+      "iperf_arp_fix": false,
+      "rssi_sync_with_test": true
+    },
+    {
+      "id": "ipdv_mcast_unicast",
+      "label": "9. IPDV Test - Multicast + Unicast (MiniPC)",
+      "type": "ssh_streaming",
+      "uses_ssh": true,
+      "ssh_user": "root",
+      "ssh_host": "192.168.10.2",
+      "title": "IPDV Test - Multicast + Unicast",
+      "output_xlsx": "ipdv_mcast_unicast.xlsx",
+      "custom_multicast_supported": true,
+      "default_stream_ip": "225.1.1.192",
+      "default_stream_port": 30120,
+      "multicast_check_iface": "eth0",
+      "headers": [
+        "timestamp",
+        "mcast_packets_per_cycle",
+        "mcast_mbps",
+        "mcast_ipdv_min_ms",
+        "mcast_ipdv_avg_ms",
+        "mcast_ipdv_max_ms",
+        "mcast_ipdv_stddev_ms",
+        "mcast_ts_continuity_errors_cumulative",
+        "mcast_ffmpeg_error_count_cumulative",
+        "mcast_frames_processed",
+        "mcast_frames_dropped",
+        "unicast_packets_per_cycle",
+        "unicast_mbps",
+        "unicast_ipdv_min_ms",
+        "unicast_ipdv_avg_ms",
+        "unicast_ipdv_max_ms",
+        "unicast_ipdv_stddev_ms",
+        "unicast_ts_continuity_errors_cumulative",
+        "unicast_ffmpeg_error_count_cumulative",
+        "unicast_frames_processed",
+        "unicast_frames_dropped"
+      ],
+      "remote_script": "STREAM_IP=__STREAM_IP__\nSTREAM_PORT=__STREAM_PORT__\nIFACE=eth0\nFFMPEG_BIN=/tmp/ffmpeg-static/ffmpeg\nUDPXY_PORT=4024\n\nHOST_IP=$(ip -4 addr show $IFACE 2>/dev/null | grep -oE 'inet [0-9.]+' | awk '{print $2}')\n# R5C: route mac dinh di qua WiFi -> ep ffmpeg join multicast ra dung IFACE (day) bang localaddr\nMC_OPT=\"\"; [ -n \"$HOST_IP\" ] && MC_OPT=\"?localaddr=$HOST_IP\"\n\nMCAST_LOG=/tmp/dash_ipdv_mcast_ffmpeg.log\nUNICAST_LOG=/tmp/dash_ipdv_unicast_ffmpeg.log\nMCAST_PCAP=/tmp/dash_ipdv_mcast.pcap\nUNICAST_PCAP=/tmp/dash_ipdv_unicast.pcap\nMCAST_PIDFILE=/tmp/dash_ipdv_mcast.pid\nUDPXY_PIDFILE=/tmp/dash_ipdv_udpxy.pid\nUNICAST_PIDFILE=/tmp/dash_ipdv_unicast.pid\n\n# Don tcpdump / wget MO COI cua cac lan chay truoc (dung dung ten file dash_ipdv_\n# nen khong dung vao cac bai test khac). Neu khong don, tcpdump cu cung ghi 1\n# file pcap voi tcpdump moi -> pcap rong/hong. Vong lap \"sh -s\" cu se tu chet o\n# lan echo ke tiep (ghi vao pipe SSH da dong -> SIGPIPE).\nfor P in $(ps -w 2>/dev/null | grep -E \"tcpdump .*dash_ipdv_|wget .*:${UDPXY_PORT}/udp/\" | grep -v grep | awk '{print $1}'); do kill -9 \"$P\" 2>/dev/null; done\nrm -f /tmp/dash_ipdv_wget.pid\n\n# Kiem tra dieu kien tien quyet - in ra de log tren dashboard tu cho biet\n# neu thieu gi (thay vi im lang roi treo khong ro nguyen nhan).\necho \"[nut9] IFACE=$IFACE HOST_IP=$HOST_IP STREAM=${STREAM_IP}:${STREAM_PORT}\"\n[ -x \"$FFMPEG_BIN\" ] || echo \"[nut9][LOI] Khong thay $FFMPEG_BIN (ffmpeg tinh) - bai test se khong co du lieu ffmpeg\"\ncommand -v udpxy >/dev/null 2>&1 || echo \"[nut9][LOI] Khong thay lenh udpxy tren MiniPC\"\ncommand -v tcpdump >/dev/null 2>&1 || echo \"[nut9][LOI] Khong thay lenh tcpdump tren MiniPC\"\n[ -n \"$HOST_IP\" ] || echo \"[nut9][LOI] Khong doc duoc IP cua $IFACE\"\n\n# Khoi dong (hoac giu nguyen neu DA chay that su - kiem tra bang PID that,\n# khong phai danh dau boolean). Dung if/then thay vi \"A && B &\" de \"&\" chi\n# ap dung cho DUNG lenh can chay nen - neu khong, $! la PID cua subshell\n# boc ca cum, khong phai PID cua ffmpeg/udpxy that.\nif [ -f \"$MCAST_PIDFILE\" ] && kill -0 \"$(cat \"$MCAST_PIDFILE\" 2>/dev/null)\" 2>/dev/null; then\n  echo \"[nut9] ffmpeg multicast da chay san\"\nelif [ -x \"$FFMPEG_BIN\" ]; then\n  \"$FFMPEG_BIN\" -v info -i \"udp://@${STREAM_IP}:${STREAM_PORT}${MC_OPT}\" -f null - < /dev/null > \"$MCAST_LOG\" 2>&1 &\n  echo $! > \"$MCAST_PIDFILE\"\n  echo \"[nut9] khoi dong ffmpeg multicast\"\nfi\n\nif [ -f \"$UDPXY_PIDFILE\" ] && kill -0 \"$(cat \"$UDPXY_PIDFILE\" 2>/dev/null)\" 2>/dev/null; then\n  echo \"[nut9] udpxy da chay san\"\nelif command -v udpxy >/dev/null 2>&1; then\n  udpxy -a 127.0.0.1 -m \"$HOST_IP\" -p $UDPXY_PORT -T < /dev/null > /tmp/dash_ipdv_udpxy.log 2>&1 &\n  echo $! > \"$UDPXY_PIDFILE\"\n  echo \"[nut9] khoi dong udpxy cong $UDPXY_PORT\"\n  sleep 2\nfi\n\nif [ -f \"$UNICAST_PIDFILE\" ] && kill -0 \"$(cat \"$UNICAST_PIDFILE\" 2>/dev/null)\" 2>/dev/null; then\n  echo \"[nut9] ffmpeg unicast da chay san\"\nelif [ -x \"$FFMPEG_BIN\" ]; then\n  \"$FFMPEG_BIN\" -v info -i \"http://127.0.0.1:${UDPXY_PORT}/udp/${STREAM_IP}:${STREAM_PORT}/\" -f null - < /dev/null > \"$UNICAST_LOG\" 2>&1 &\n  echo $! > \"$UNICAST_PIDFILE\"\n  echo \"[nut9] khoi dong ffmpeg unicast\"\nfi\n\n# FALLBACK khi KHONG co ffmpeg tinh (vd /tmp bi xoa sau reboot): tcpdump chi\n# \"nghe thu dong\", KHONG gui IGMP join - neu switch/AP bat IGMP snooping thi\n# eth0 se khong nhan duoc goi multicast nao (pcap rong). udpxy thi tu join\n# nhom khi co client HTTP yeu cau, nen dung wget lam client de giu nhom tren\n# eth0 va tao luong TCP tren lo cho phan unicast. Cac cot do tu ffmpeg\n# (continuity/error/frames) se la 0 trong che do nay.\nif [ ! -x \"$FFMPEG_BIN\" ] && command -v udpxy >/dev/null 2>&1; then\n  WGET_PIDFILE=/tmp/dash_ipdv_wget.pid\n  echo \"[nut9][CANH BAO] Khong co ffmpeg - dung wget qua udpxy de join multicast (cac cot ffmpeg se = 0)\"\n  wget -q -O /dev/null \"http://127.0.0.1:${UDPXY_PORT}/udp/${STREAM_IP}:${STREAM_PORT}/\" < /dev/null > /dev/null 2>&1 &\n  echo $! > \"$WGET_PIDFILE\"\nfi\n\nsleep 3\n\n# Chay tcpdump co GIOI HAN THOI GIAN CUNG. Truoc day dung \"-G 25 -W 1\" - tcpdump\n# chi dong file khi co 1 goi tin den SAU moc 25s, nen neu khong co goi nao\n# (pcap = 0 byte) no CHAY MAI MAI, ca script \"sh -s\" treo o day va khong bao\n# gio in dong CSV nao (loi that o nut 9). MiniPC nay KHONG co lenh \"timeout\"\n# (BusyBox rut gon) nen tu lam watchdog bang shell thuan: chay tcpdump nen,\n# 1 tien trinh \"sleep N; kill\" canh chung; het gio kill (SIGTERM) -> tcpdump\n# dong file sach roi thoat.\ncapture() {\n  # $1 = interface, $2 = bo loc, $3 = file pcap, $4 = so giay\n  rm -f \"$3\"\n  tcpdump -i \"$1\" -n -U -w \"$3\" $2 </dev/null >/dev/null 2>&1 &\n  CAP_PID=$!\n  ( sleep \"$4\"; kill \"$CAP_PID\" 2>/dev/null ) </dev/null >/dev/null 2>&1 &\n  CAP_WD=$!\n  wait \"$CAP_PID\" 2>/dev/null\n  kill \"$CAP_WD\" 2>/dev/null\n}\n\nanalyze_pcap() {\n  # $1 = duong dan pcap, $2 = so giay da bat - tra ve:\n  # \"packets mbps ipdv_min_ms ipdv_avg_ms ipdv_max_ms ipdv_stddev_ms\"\n  tcpdump -n -tt -r \"$1\" 2>/dev/null | awk -v dur=\"$2\" '\n    { len=0\n      for(i=1;i<=NF;i++) if($i==\"length\") { len=$(i+1); break }\n      ts=$1+0\n      if (prev!=\"\" && ts>0) {\n        gap=ts-prev; if(gap<0) gap=-gap\n        sum+=gap; sumsq+=gap*gap\n        if(gap>maxgap) maxgap=gap\n        if(mingap==\"\" || gap<mingap) mingap=gap\n        n++\n      }\n      if (ts>0) prev=ts\n      total+=len; count++\n    }\n    END {\n      if (count>0) {\n        avg=(n>0?sum/n:0)\n        variance=(n>0?(sumsq/n-avg*avg):0)\n        if (variance<0) variance=0\n        mbps=(dur>0?(total*8)/dur/1000000:0)\n        printf \"%d %.2f %.3f %.3f %.3f %.3f\\n\", count, mbps, (mingap==\"\"?0:mingap*1000), avg*1000, maxgap*1000, sqrt(variance)*1000\n      } else print \"0 0 0 0 0 0\"\n    }'\n}\n\nanalyze_fflog() {\n  LOG=\"$1\"\n  FFERR=$(grep -icE 'drop|error|corrupt|missed|discontinuity' \"$LOG\" 2>/dev/null)\n  TSCONT=$(grep -ic \"Continuity check failed\" \"$LOG\" 2>/dev/null)\n  LATEST=$(tr '\\r' '\\n' < \"$LOG\" 2>/dev/null | grep '^frame=' | tail -1)\n  FRAMES=$(echo \"$LATEST\" | grep -oE 'frame=[ ]*[0-9]+' | grep -oE '[0-9]+')\n  FDROP=$(echo \"$LATEST\" | grep -oE 'drop=[0-9]+' | grep -oE '[0-9]+')\n  echo \"${TSCONT:-0} ${FFERR:-0} ${FRAMES:-0} ${FDROP:-0}\"\n}\n\nEND=$(( $(date +%s) + 3600 ))\nwhile [ \"$(date +%s)\" -lt \"$END\" ]; do\n  TS=$(date '+%Y-%m-%d %H:%M:%S')\n\n  echo \"[nut9] bat multicast 25s...\"\n  capture $IFACE \"udp and host $STREAM_IP and port $STREAM_PORT\" $MCAST_PCAP 25\n  MS=$(analyze_pcap $MCAST_PCAP 25)\n  MPKTS=$(echo \"$MS\" | awk '{print $1}'); MMBPS=$(echo \"$MS\" | awk '{print $2}')\n  MIMIN=$(echo \"$MS\" | awk '{print $3}'); MIAVG=$(echo \"$MS\" | awk '{print $4}')\n  MIMAX=$(echo \"$MS\" | awk '{print $5}'); MISTD=$(echo \"$MS\" | awk '{print $6}')\n  MF=$(analyze_fflog $MCAST_LOG)\n  MTSCONT=$(echo \"$MF\" | awk '{print $1}'); MFFERR=$(echo \"$MF\" | awk '{print $2}')\n  MFRAMES=$(echo \"$MF\" | awk '{print $3}'); MFDROP=$(echo \"$MF\" | awk '{print $4}')\n\n  echo \"[nut9] bat unicast 25s...\"\n  capture lo \"tcp and port $UDPXY_PORT\" $UNICAST_PCAP 25\n  US=$(analyze_pcap $UNICAST_PCAP 25)\n  UPKTS=$(echo \"$US\" | awk '{print $1}'); UMBPS=$(echo \"$US\" | awk '{print $2}')\n  UIMIN=$(echo \"$US\" | awk '{print $3}'); UIAVG=$(echo \"$US\" | awk '{print $4}')\n  UIMAX=$(echo \"$US\" | awk '{print $5}'); UISTD=$(echo \"$US\" | awk '{print $6}')\n  UF=$(analyze_fflog $UNICAST_LOG)\n  UTSCONT=$(echo \"$UF\" | awk '{print $1}'); UFFERR=$(echo \"$UF\" | awk '{print $2}')\n  UFRAMES=$(echo \"$UF\" | awk '{print $3}'); UFDROP=$(echo \"$UF\" | awk '{print $4}')\n\n  echo \"CSV,${TS},${MPKTS:-0},${MMBPS:-0},${MIMIN:-0},${MIAVG:-0},${MIMAX:-0},${MISTD:-0},${MTSCONT:-0},${MFFERR:-0},${MFRAMES:-0},${MFDROP:-0},${UPKTS:-0},${UMBPS:-0},${UIMIN:-0},${UIAVG:-0},${UIMAX:-0},${UISTD:-0},${UTSCONT:-0},${UFFERR:-0},${UFRAMES:-0},${UFDROP:-0}\"\ndone\n\nfor PF in \"$MCAST_PIDFILE\" \"$UDPXY_PIDFILE\" \"$UNICAST_PIDFILE\" /tmp/dash_ipdv_wget.pid; do\n  if [ -f \"$PF\" ]; then\n    kill \"$(cat \"$PF\" 2>/dev/null)\" 2>/dev/null\n    rm -f \"$PF\"\n  fi\ndone\n",
+      "rssi_monitors": [
+        {
+          "label": "LAN toc do vat ly (eth0, tren MiniPC)",
+          "target": "ssh",
+          "kind": "lan_ethtool",
+          "iface": "eth0"
+        }
+      ]
+    }
+  ]
+}
